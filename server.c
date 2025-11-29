@@ -80,6 +80,7 @@ int main(int argc, char * argv[]){
             printf("  Card: %s\n", txn.card_number);
             printf("  Amount: %.2f\n", txn.amount);
             printf("  Merchant: %s\n", txn.merchant_name);
+            printf("\n");
 
             //call the suspiciousness logic functions
             int sus = is_suspicious(&txn);
@@ -95,11 +96,12 @@ int main(int argc, char * argv[]){
 
             int repLen = strlen(reply) + 1;
             if(send(connectionSocket, reply, repLen, 0) < 0){
-                perror("simplex-talk: send");
+                perror("Error: send");
                 break;
             }
         }
 		
 		close(connectionSocket);
+        
 	}
 }
