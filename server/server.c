@@ -11,8 +11,8 @@
 #include <strings.h>
 #include <string.h>
 
-#include "transaction.h"
-#include "suspiciousHandlerLogic.h"
+#include "src/transaction.h"
+#include "src/suspiciousHandlerLogic.h"
 
 #define MAX_PENDING 5
 #define MAX_LINE 256

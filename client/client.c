@@ -14,7 +14,7 @@
 #include <stdbool.h>
 #include <time.h>
 
-#include "transaction.h"
+#include "src/transaction.h"
 
 #define MAX_LINE 256
 
