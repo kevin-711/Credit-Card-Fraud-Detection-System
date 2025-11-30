@@ -3,7 +3,7 @@
 
 #include <time.h> 
 
-#define CARD_LENGTH   16
+#define CARD_LENGTH   17
 #define MERCHANT_LEN   50
 
 typedef struct {
