@@ -20,6 +20,7 @@ CardHistory *getCardHistory(const char *card_number) {
         exit(1);
     }
     strncpy(newCardHistory->card_number, card_number, CARD_LENGTH);
+    newCardHistory->alert_attempts = 0;
     newCardHistory->next = history;
     newCardHistory->head = NULL;
     history = newCardHistory;
@@ -48,10 +49,14 @@ int is_suspicious(const Transaction *txn){
     int code = 0;
 
     if (node != NULL){
-        if(strcmp(txn->country_code, node->country_code) != 0 ){
+        if(cardHistory->alert_attempts >= MAX_ALERT_ATTEMPTS){
+            code = TRANSACTION_BLOCKED;
+        }
+        if(code == 0 && strcmp(txn->country_code, node->country_code) != 0 ){
             time_t diff = txn->timestamp - node->timestamp;
             if(diff < CARD_STOLEN_TIME_LIMIT_S && diff> 0){
                 code = CARD_STOLEN_FLAG;
+                cardHistory->alert_attempts++;
             }
         }
         if( code == 0 ){
@@ -64,10 +69,12 @@ int is_suspicious(const Transaction *txn){
             }
             if (txnCount + 1 >= HIGH_FREQUENCY_TXN_LIMIT){
                 code = HIGH_FREQUENCY_FLAG;
+                cardHistory->alert_attempts++;
             }
         }
         if(code == 0 && txn->amount > 1000.0) {
             code = HIGH_AMOUNT_FLAG;
+            cardHistory->alert_attempts++;
         }
     }
 
@@ -78,11 +85,13 @@ int is_suspicious(const Transaction *txn){
     }
     newNode->timestamp=txn->timestamp;
     strncpy(newNode->country_code, txn->country_code, 4);
+    newNode->amount = txn->amount;
     newNode->next = cardHistory->head;
     cardHistory->head = newNode;
 
     if(code == 0) {
         code = TRANSACTION_OK;
+        cardHistory->alert_attempts = 0;
     }
     return code;
 }

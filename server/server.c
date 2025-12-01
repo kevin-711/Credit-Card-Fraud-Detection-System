@@ -96,7 +96,9 @@ int main(int argc, char * argv[]){
 				reply = "[FRAUD ALERT]: large transaction frequency\n";
 			} else if (sus == TRANSACTION_OK){
                 reply = "Transaction OK\n";
-            }
+            } else if (sus == TRANSACTION_BLOCKED) {
+				reply = "[FRAUD ALERT]: Transaction attempt blocked, max attempts reached\n";
+			}
 
             int repLen = strlen(reply) + 1;
             if(send(connectionSocket, reply, repLen, 0) < 0){

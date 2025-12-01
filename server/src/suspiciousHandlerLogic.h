@@ -8,10 +8,13 @@
 #define HIGH_FREQUENCY_FLAG 401
 #define HIGH_AMOUNT_FLAG 402
 #define TRANSACTION_OK 200
+#define TRANSACTION_BLOCKED 500
 
 #define CARD_STOLEN_TIME_LIMIT_S 5
 #define HIGH_FREQUENCY_TXN_LIMIT 10
 #define HIGH_FREQUENCY_TIME_LIMIT_S 2
+
+#define MAX_ALERT_ATTEMPTS 3
 
 
 typedef struct HistoryNode {
@@ -23,6 +26,7 @@ typedef struct HistoryNode {
 
 typedef struct CardHistory {
     char card_number[CARD_LENGTH];
+    int alert_attempts;
     HistoryNode *head;
     struct CardHistory *next;
 } CardHistory;
