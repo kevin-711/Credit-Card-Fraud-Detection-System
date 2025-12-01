@@ -78,16 +78,18 @@ int is_suspicious(const Transaction *txn){
         }
     }
 
-    HistoryNode *newNode = (HistoryNode *)malloc(sizeof(HistoryNode));
-    if (newNode == NULL) {
-        printf("Error allocating memory in is_suspicious\n");
-        exit(1);
+    if (code != TRANSACTION_BLOCKED) {
+        HistoryNode *newNode = (HistoryNode *)malloc(sizeof(HistoryNode));
+        if (newNode == NULL) {
+            printf("Error allocating memory in is_suspicious\n");
+            exit(1);
+        }
+        newNode->timestamp=txn->timestamp;
+        strncpy(newNode->country_code, txn->country_code, 4);
+        newNode->amount = txn->amount;
+        newNode->next = cardHistory->head;
+        cardHistory->head = newNode;
     }
-    newNode->timestamp=txn->timestamp;
-    strncpy(newNode->country_code, txn->country_code, 4);
-    newNode->amount = txn->amount;
-    newNode->next = cardHistory->head;
-    cardHistory->head = newNode;
 
     if(code == 0) {
         code = TRANSACTION_OK;
