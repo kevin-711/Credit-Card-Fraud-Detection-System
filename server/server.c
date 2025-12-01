@@ -80,6 +80,7 @@ int main(int argc, char * argv[]){
             printf("  Card: %s\n", txn.card_number);
             printf("  Amount: %.2f\n", txn.amount);
             printf("  Merchant: %s\n", txn.merchant_name);
+			printf("  Country: %s\n", txn.country_code);
             printf("\n");
 
             //call the suspiciousness logic functions
@@ -87,10 +88,13 @@ int main(int argc, char * argv[]){
 
             //print to user if transaction wa suspicious or not
             const char *reply;
-            if(sus){
-                reply = "ALERT: suspicious transaction detected\n";
-            } 
-            else{
+            if(sus == CARD_STOLEN_FLAG){
+                reply = "[FRAUD ALERT]: possible stolen credit card\n";
+            } else if (sus == HIGH_AMOUNT_FLAG) {
+				reply = "[FRAUD ALERT]: large transaction amount\n";
+			} else if (sus == HIGH_FREQUENCY_FLAG) {
+				reply = "[FRAUD ALERT]: large transaction frequency\n";
+			} else if (sus == TRANSACTION_OK){
                 reply = "Transaction OK\n";
             }
 
@@ -100,6 +104,8 @@ int main(int argc, char * argv[]){
                 break;
             }
         }
+
+		freeHistory();
 		
 		close(connectionSocket);
         
