@@ -5,6 +5,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <netdb.h>
+#include <arpa/inet.h>
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -13,6 +14,7 @@
 
 #include "src/transaction.h"
 #include "src/suspiciousHandlerLogic.h"
+#include "src/ipTracker.h"
 
 #define MAX_PENDING 5
 #define MAX_LINE 256
@@ -24,6 +26,7 @@ typedef struct TransactionStatistics {
 	int high_amount_count;
 	int high_frequency_count;
 	int blocked_count;
+    int high_connection_count;
 } TransactionStatistics;
 
 static TransactionStatistics transactionStatistics = {0};
@@ -76,6 +79,12 @@ int main(int argc, char * argv[]){
 			perror("simplex-talk: accept");
 			exit(1);
 		}
+        
+        // Get client IP address and record number of connections
+        char client_ip[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &(sin.sin_addr), client_ip, INET_ADDRSTRLEN);
+        increaseConnections(client_ip);
+
 		//recieve the transaction
         Transaction txn;
         while((len = recv(connectionSocket, &txn, sizeof(Transaction), 0)) > 0){
@@ -88,17 +97,18 @@ int main(int argc, char * argv[]){
 
         	transactionStatistics.total_received++;
 
-            //print transaction contents
+            // Print transaction contents
             printf("Received transaction:\n");
             printf("  Card: %s\n", txn.card_number);
             printf("  Amount: %.2f\n", txn.amount);
             printf("  Merchant: %s\n", txn.merchant_name);
 			printf("  Country: %s\n", txn.country_code);
+			printf("  IP: %s\n", client_ip);
             printf("\n");
 
             //call the suspiciousness logic functions
-            int sus = is_suspicious(&txn);
-
+            int sus = is_suspicious(&txn, getConnections(client_ip));
+            
             //print to user if transaction wa suspicious or not
             const char *reply;
             if(sus == CARD_STOLEN_FLAG){
@@ -110,6 +120,9 @@ int main(int argc, char * argv[]){
 			} else if (sus == HIGH_FREQUENCY_FLAG) {
 				reply = "[FRAUD ALERT]: large transaction frequency\n";
 				transactionStatistics.high_frequency_count++;
+			} else if (sus == HIGH_CONNECTION_COUNT_FLAG) {
+				reply = "[FRAUD ALERT]: Transaction attempt blocked, too many transactions from same address\n";
+				transactionStatistics.high_connection_count++;
 			} else if (sus == TRANSACTION_OK){
                 reply = "Transaction OK\n";
 				transactionStatistics.ok_count++;
@@ -134,8 +147,10 @@ int main(int argc, char * argv[]){
 		printf("  Stolen Cards: %12d\n", transactionStatistics.stolen_count);
 		printf("  High Amount Cards: %7d\n", transactionStatistics.high_amount_count);
 		printf("  High Frequency Cards: %4d\n", transactionStatistics.high_frequency_count);
+		printf("  High Connection Addresses: %4d\n", transactionStatistics.high_connection_count);
+        printf("---------------------------------\n");
+        printf("\n");
 
 		close(connectionSocket);
-        
 	}
 }

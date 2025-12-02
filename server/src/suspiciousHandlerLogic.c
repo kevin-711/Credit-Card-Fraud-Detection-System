@@ -43,7 +43,7 @@ void freeHistory() {
     history = NULL;
 }
 
-int is_suspicious(const Transaction *txn){
+int is_suspicious(const Transaction *txn, int numberOfConnections){
     CardHistory *cardHistory = getCardHistory(txn->card_number);
     HistoryNode *node = cardHistory->head;
     int code = 0;
@@ -89,6 +89,12 @@ int is_suspicious(const Transaction *txn){
         newNode->amount = txn->amount;
         newNode->next = cardHistory->head;
         cardHistory->head = newNode;
+    }
+
+
+    // Attatch HIGH_CONNECTION_COUNT_FLAG in case of high numbers of transactions from the same IP
+    if (numberOfConnections > HIGH_CONNECTION_COUNT_LIMIT) {
+        code = HIGH_CONNECTION_COUNT_FLAG;
     }
 
     if(code == 0) {

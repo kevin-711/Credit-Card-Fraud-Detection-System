@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <netdb.h>
+#include <arpa/inet.h>
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -81,26 +82,41 @@ const int totalCountries = 6;
 const char *merchants[] = {"Amazon", "Popeye's", "Netflix", "McDonald's", "Walmart"};
 const int totalMerchants = 5;
 
+const char *possibleClientIPs[50] = {
+        "192.168.10.11", "192.168.10.12", "192.168.10.13", "192.168.10.14", "192.168.10.15",
+        "192.168.10.16", "192.168.10.17", "192.168.10.18", "192.168.10.19", "192.168.10.20",
+        "192.168.10.21", "192.168.10.22", "192.168.10.23", "192.168.10.24", "192.168.10.25",
+        "192.168.10.26", "192.168.10.27", "192.168.10.28", "192.168.10.29", "192.168.10.30",
+        "192.168.10.31", "192.168.10.32", "192.168.10.33", "192.168.10.34", "192.168.10.35",
+        "192.168.10.36", "192.168.10.37", "192.168.10.38", "192.168.10.39", "192.168.10.40",
+        "192.168.10.41", "192.168.10.42", "192.168.10.43", "192.168.10.44", "192.168.10.45",
+        "192.168.10.46", "192.168.10.47", "192.168.10.48", "192.168.10.49", "192.168.10.50",
+        "192.168.10.51", "192.168.10.52", "192.168.10.53", "192.168.10.54", "192.168.10.55",
+        "192.168.10.56", "192.168.10.57", "192.168.10.58", "192.168.10.59", "192.168.10.60"
+};
+
 int main(int argc, char * argv[]){
-	struct hostent *hp;
 	struct sockaddr_in sin;
-	char *host;
+    struct sockaddr_in src;
 	char buf[MAX_LINE];
 	int connectionSocket;
 	int len;
     int port;
+    const char *serverIP = "192.168.10.10";
+    const char *clientIP = "192.168.10.11";
     bool cardStolen = false;
     bool highFrequency = false;
     bool random = false;
     bool safe = false;
+    bool disableRandomIps = false;
+    bool localRun = false;
 
     //seed the random number generator
     srand(time(NULL));
 
     //check if proper command line arguments were passed
-	if (argc==4) {
-		host = argv[1];
-        port = atoi(argv[2]);
+	if (argc == 3 || argc == 4) {
+        port = atoi(argv[1]);
 
         //check if port number passed is valid
         if(port < 2000 || port>9000){
@@ -109,63 +125,106 @@ int main(int argc, char * argv[]){
         }
 
         //check if the suspicious action to be taken is valid
-        if(strcmp(argv[3], "cardStolen") == 0){
+        if(strcmp(argv[2], "cardStolen") == 0){
             cardStolen = true;
         }
-        else if(strcmp(argv[3], "highFrequency") == 0){
+        else if(strcmp(argv[2], "highFrequency") == 0){
             highFrequency = true;
         }
-        else if(strcmp(argv[3], "random") == 0){
+        else if(strcmp(argv[2], "random") == 0){
             random = true;
         }
-        else if(strcmp(argv[3], "safe") == 0){
+        else if(strcmp(argv[2], "safe") == 0){
             safe = true;
         }
         else{
-            printf("%s is not a valid input for the third command line argument: [suspicious action]\n", argv[3]);
+            printf("%s is not a valid input for the third command line argument: [suspicious action]\n", argv[2]);
             printf("Valid inputs are: [cardStolen] or [highFrequency] or [random] or [safe]\n");
             exit(1);
         }
+
+        /**
+         * Optional flags (only 1 flag allowed)
+         * Disable Random IPs: -disable_random_ip
+         * Use when running client/server locally: -local
+         */
+        if (argc == 4) {
+            if (strcmp(argv[3], "-disable_random_ip") == 0) {
+                disableRandomIps = true;
+            } else if (strcmp(argv[3], "-local") == 0) {
+                localRun = true;
+            } else {
+                printf("%s is not a valid flag\n", argv[3]);
+                exit(1);
+            }
+        }
 	}
 	else {
-		fprintf(stderr, "Please provide only three command line arguments [hostname/IPv4 Address] [port number] [suspicious action]\n");
+		fprintf(stderr, "Incorrect usage: %s [port number] [suspicious action] [-disable_random_ip OR -local]\n", argv[0]);
 	    exit(1);
 	}
 
     //set the port number
     int SERVER_PORT = port;
 
-	//translate host name into peer's IP address
-	hp = gethostbyname(host);
-	if (!hp) {
-        printf("Error: unknown host: %s\n", host);
-		exit(1);
-	}
+    //main loop: get and send lines of text
+    while (1) {
+        //active open
+        if ((connectionSocket = socket(AF_INET, SOCK_STREAM, 0)) < 0) {
+            perror("Error: socket");
+            exit(1);
+        }
+        
+        if (localRun) {
+            serverIP = "127.0.0.1";
+        } else {
+            // Choose static or random IP for client to use
+            char cmd[128];
+            if (!disableRandomIps) {
+                clientIP = possibleClientIPs[rand() % 50];
+                
+                snprintf(cmd, sizeof(cmd),
+                         "ip addr add %s/24 dev eth0 2>/dev/null", clientIP);
+                system(cmd);
+                
+            } else {
+                snprintf(cmd, sizeof(cmd), "ip addr add 192.168.10.11/24 dev eth0 2>/dev/null");
+                system(cmd);
+            }
+            
+            bzero((char *)&src, sizeof(src));
+            src.sin_family = AF_INET;
+            src.sin_port = 0;
+            if (inet_pton(AF_INET, clientIP, &src.sin_addr) <= 0) {
+                perror("Error: Invalid client IP");
+                exit(1);
+            }
+            
+            if (bind(connectionSocket, (struct sockaddr *)&src, sizeof(src)) < 0) {
+                perror("Error: Bind");
+                exit(1);
+            }
+        }
 
-	//build address data structure 
-	bzero((char *)&sin, sizeof(sin));
-	sin.sin_family = AF_INET;
-	bcopy(hp->h_addr, (char *)&sin.sin_addr, hp->h_length);
-	sin.sin_port = htons(SERVER_PORT);
+        //build address data structure 
+        bzero((char *)&sin, sizeof(sin));
+        sin.sin_family = AF_INET;
+        sin.sin_port = htons(SERVER_PORT);
 
-	//active open
-	if ((connectionSocket = socket(PF_INET, SOCK_STREAM, 0)) < 0) {
-		perror("Error: socket");
-		exit(1);
-	}
+        if (inet_pton(AF_INET, serverIP, &sin.sin_addr) <= 0) {
+            perror("Error: Invalid IP");
+            exit(1);
+        }
 
-	if (connect(connectionSocket, (struct sockaddr *)&sin, sizeof(sin)) < 0) {
-		perror("Error: connect");
-		close(connectionSocket);
-		exit(1);
-	}
+        if (connect(connectionSocket, (struct sockaddr *)&sin, sizeof(sin)) < 0) {
+            perror("Error: connect");
+            close(connectionSocket);
+            exit(1);
+        }
 
-    //create transaction variable
-    Transaction txn;
-
-	//main loop: get and send lines of text
-    while (1){
-
+        //create transaction variable
+        Transaction txn;
+    
         //need to store across iterations
         static int stolen_index = 0;
 
@@ -317,9 +376,13 @@ int main(int argc, char * argv[]){
             buf[len] = '\0';
             printf("Server replied: %s\n", buf);
         }
+        
+        close(connectionSocket);
     }
 
-    close(connectionSocket);
+
+
+
     return 0;
     //final update
 
