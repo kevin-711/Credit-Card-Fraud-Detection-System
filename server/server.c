@@ -17,6 +17,17 @@
 #define MAX_PENDING 5
 #define MAX_LINE 256
 
+typedef struct TransactionStatistics {
+	int total_received;
+	int stolen_count;
+	int ok_count;
+	int high_amount_count;
+	int high_frequency_count;
+	int blocked_count;
+} TransactionStatistics;
+
+static TransactionStatistics transactionStatistics = {0};
+
 int main(int argc, char * argv[]){
 	struct sockaddr_in sin;
 	int len;
@@ -75,6 +86,8 @@ int main(int argc, char * argv[]){
                 continue;
             }
 
+        	transactionStatistics.total_received++;
+
             //print transaction contents
             printf("Received transaction:\n");
             printf("  Card: %s\n", txn.card_number);
@@ -90,14 +103,19 @@ int main(int argc, char * argv[]){
             const char *reply;
             if(sus == CARD_STOLEN_FLAG){
                 reply = "[FRAUD ALERT]: possible stolen credit card\n";
+				transactionStatistics.stolen_count++;
             } else if (sus == HIGH_AMOUNT_FLAG) {
 				reply = "[FRAUD ALERT]: large transaction amount\n";
+				transactionStatistics.high_amount_count++;
 			} else if (sus == HIGH_FREQUENCY_FLAG) {
 				reply = "[FRAUD ALERT]: large transaction frequency\n";
+				transactionStatistics.high_frequency_count++;
 			} else if (sus == TRANSACTION_OK){
                 reply = "Transaction OK\n";
+				transactionStatistics.ok_count++;
             } else if (sus == TRANSACTION_BLOCKED) {
 				reply = "[FRAUD ALERT]: Transaction attempt blocked, max attempts reached\n";
+				transactionStatistics.blocked_count++;
 			}
 
             int repLen = strlen(reply) + 1;
@@ -108,7 +126,15 @@ int main(int argc, char * argv[]){
         }
 
 		freeHistory();
-		
+
+		printf("---- Performance Statistics	----\n");
+		printf("Total Transactions Received: %d\n", transactionStatistics.total_received);
+		printf("  Transaction OK: %10d\n", transactionStatistics.ok_count);
+		printf("  Transaction Blocked: %5d\n", transactionStatistics.blocked_count);
+		printf("  Stolen Cards: %12d\n", transactionStatistics.stolen_count);
+		printf("  High Amount Cards: %7d\n", transactionStatistics.high_amount_count);
+		printf("  High Frequency Cards: %4d\n", transactionStatistics.high_frequency_count);
+
 		close(connectionSocket);
         
 	}
