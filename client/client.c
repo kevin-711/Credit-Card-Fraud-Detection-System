@@ -78,7 +78,7 @@ const char *countries[] = {"USA", "CAN", "GBR", "FRA", "JPN", "AUS"};
 const int totalCountries = 6;
 
 //list of merchant names
-const char *merchants[] = {"Amazon", "Uber", "Netflix", "McDonald's", "Walmart"};
+const char *merchants[] = {"Amazon", "Popeye's", "Netflix", "McDonald's", "Walmart"};
 const int totalMerchants = 5;
 
 int main(int argc, char * argv[]){
@@ -219,14 +219,14 @@ int main(int argc, char * argv[]){
                 const char *card_num1 = "0000000000000000";
 
                 //make different country code per iteration
-                const char *country_code = countries[stolen_index % totalCountries];
+                const char *country_code = countries[1 % totalCountries];
 
                 //make different merchant each time
                 const char *merchant_name = merchants[stolen_index % totalMerchants];
 
-                //make a random amount each time --> [500,2000]     **CHANGE TO SAFE RANGE**
-                int minC = 50000;
-                int maxC = 200000;
+                //make a random amount each time --> [1,999]
+                int minC = 100;
+                int maxC = 99900;
                 int finalC = minC + (rand() % (maxC - minC + 1));
                 double amount = finalC/100.0;
 
@@ -252,9 +252,9 @@ int main(int argc, char * argv[]){
                 //make different merchant each time
                 const char *merchant_name = merchants[stolen_index % totalMerchants];
 
-                //make a random amount each time --> [500,2000]     **CHANGE TO SAFE RANGE**
-                int minC = 50000;
-                int maxC = 200000;
+                //make a random amount each time --> [1,999]
+                int minC = 100;
+                int maxC = 99900;
                 int finalC = minC + (rand() % (maxC - minC + 1));
                 double amount = finalC/100.0;
 
@@ -281,7 +281,7 @@ int main(int argc, char * argv[]){
             //make different merchant each time
             const char *merchant_name = merchants[stolen_index % totalMerchants];
 
-            //make a random amount each time --> [500,2000]     **CHANGE TO SAFE RANGE**
+            //make a random amount each time --> [500,2000]
             int minC = 50000;
             int maxC = 200000;
             int finalC = minC + (rand() % (maxC - minC + 1));
