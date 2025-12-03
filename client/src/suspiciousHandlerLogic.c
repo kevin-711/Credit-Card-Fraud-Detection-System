@@ -48,7 +48,11 @@ int is_suspicious(const Transaction *txn, int numberOfConnections){
     HistoryNode *node = cardHistory->head;
     int code = 0;
 
-    if (node != NULL){
+    if (numberOfConnections > HIGH_CONNECTION_COUNT_LIMIT) {
+        code = HIGH_CONNECTION_COUNT_FLAG;
+    }
+
+    if (node != NULL && code != HIGH_CONNECTION_COUNT_FLAG) {
         if(cardHistory->alert_attempts >= MAX_ALERT_ATTEMPTS){
             code = TRANSACTION_BLOCKED;
         }
@@ -89,10 +93,6 @@ int is_suspicious(const Transaction *txn, int numberOfConnections){
         newNode->amount = txn->amount;
         newNode->next = cardHistory->head;
         cardHistory->head = newNode;
-    }
-
-    if (numberOfConnections > HIGH_CONNECTION_COUNT_LIMIT) {
-        code = HIGH_CONNECTION_COUNT_FLAG;
     }
 
     if(code == 0) {
