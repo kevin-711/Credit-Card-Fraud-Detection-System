@@ -138,8 +138,6 @@ int main(int argc, char * argv[]){
             }
         }
 
-		freeHistory();
-
 		printf("---- Performance Statistics	----\n");
 		printf("Total Transactions Received: %d\n", transactionStatistics.total_received);
 		printf("  Transaction OK: %10d\n", transactionStatistics.ok_count);
